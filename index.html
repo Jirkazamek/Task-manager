@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Task manager</title>
-<meta name="claude:search" content="A personal daily task app. The main screen has a row of five icons (calendar, achievements, statistics, add task, menu) and a list of today's tasks to tick off. A menu leads to profile, settings, categories and a task manager with streaks. Tasks have a name, a category, a date, a time in minutes a repeat interval in days and optional subtasks to tick off first. Fantasy quest log look with parchment cards, gold titles and red buttons, similar to a habit tracker or to-do list.">
+<meta name="claude:search" content="A personal daily task app. The main screen has a row of five icons (calendar, achievements, statistics, add task, menu) and a list of today's tasks to tick off. A menu leads to profile, settings, categories and a task manager with streaks. Tasks have a name, a category, one or more dates, a time in minutes (typed or added up from subtasks) a repeat interval in days and optional subtasks to tick off first. Fantasy quest log look with parchment cards, gold titles and red buttons, similar to a habit tracker or to-do list.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Almendra:wght@700&display=swap">
 <style>
@@ -111,16 +111,18 @@ h1.quote{font-family:"Almendra","Palatino Linotype",Palatino,Georgia,serif;font-
 .subitem .stamp{width:1.4rem;height:1.4rem;border-radius:5px;border-style:solid}
 .subitem[aria-checked="true"] .stamp{border-color:var(--done)}
 .subitem[aria-checked="true"] .stamp::after{content:"";position:absolute;left:.35rem;top:.05rem;width:.4rem;height:.75rem;border:solid var(--done);border-width:0 .2rem .2rem 0;transform:rotate(45deg)}
+.subitem .mins{flex:none;color:var(--muted);font-size:.9rem}
 .subitem .label{flex:1;min-width:0;overflow-wrap:anywhere}
 .subitem[aria-checked="true"] .label{color:var(--muted);text-decoration:line-through}
 .subitem:focus-visible,.subtoggle:focus-visible{outline-offset:-3px}
 #subForm{display:flex;flex-direction:column;max-height:100%}
 #subForm h2{margin-bottom:.2rem}
 #subTask{margin:0 0 .8rem;color:var(--muted);overflow-wrap:anywhere}
-#subRows{gap:.5rem;overflow-y:auto;min-height:0;padding:.3rem}
+#subRows{grid-template-columns:minmax(0,1fr);gap:.5rem;overflow-y:auto;min-height:0;padding:.3rem}
 #subRows:empty{display:none}
 #subRows li{display:flex;align-items:center;gap:.4rem}
 #subRows input{flex:1;min-width:0;font:inherit;padding:.6rem .8rem;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+#subRows input.mins{flex:none;width:4.3rem;padding:.6rem .5rem}
 #subRows button{flex:none;width:2.6rem;height:2.6rem;background:none;border:0;color:var(--muted);font-size:1.4rem;line-height:1;cursor:pointer;border-radius:8px}
 #subAdd{margin-top:.6rem;padding:.7rem 1rem;border-radius:12px;border:2px dashed var(--line);background:none;color:var(--stamp);font-weight:700;cursor:pointer}
 #subAdd:disabled{color:var(--muted);cursor:default}
@@ -169,6 +171,19 @@ h1.quote{font-family:"Almendra","Palatino Linotype",Palatino,Georgia,serif;font-
 .row input,.row select{flex:1;min-width:0;font:inherit;padding:.7rem .8rem;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
 .row input[type=number]{flex:none;width:6rem}
 .unit{color:var(--muted)}
+#newTime.short,.row input.short{width:4.5rem}
+.row .chk{display:flex;align-items:center;gap:.4rem;flex:1;width:auto;min-width:0;min-height:2.75rem;font-size:.85rem;line-height:1.15;cursor:pointer}
+.row .chk input{flex:none;width:1.4rem;height:1.4rem;margin:0;padding:0;accent-color:var(--done)}
+@media (max-width:22rem){.row:has(.chk){flex-wrap:wrap}.row .chk{flex:0 0 100%;padding-left:5.7rem}}
+.row input:disabled{opacity:.65}
+#dateBtn{flex:1;min-width:0;min-height:2.9rem;font:inherit;text-align:left;padding:.7rem .8rem;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+#datePick{margin:0 0 .9rem}
+#datePick .calhead{margin:0 0 .5rem}
+#datePick .day{min-height:2.6rem;justify-content:center}
+#datePick .day[aria-pressed="true"]{background:var(--btn);border-color:var(--btn-line);color:var(--btn-ink);font-weight:800}
+#datePick .day:disabled{opacity:.4;cursor:default}
+#dateHint{margin:.5rem 0 0;color:var(--muted);font-size:.9rem}
+#addForm{max-height:100%;overflow-y:auto}
 .req{color:var(--muted);margin:-.5rem 0 1rem;font-size:.9rem}
 .actions{display:flex;gap:.5rem;justify-content:flex-end;margin-top:1.1rem}
 .actions .ghost{background:none;border:2px solid var(--line);color:var(--ink)}
@@ -309,8 +324,13 @@ h1.quote{font-family:"Almendra","Palatino Linotype",Palatino,Georgia,serif;font-
     <p class="req">All fields are required.</p>
     <div class="row"><label for="newName">Name</label><input id="newName" type="text" maxlength="40" placeholder="e.g. Go for a walk" autocomplete="off" pattern=".*\S.*" title="Enter a name" required></div>
     <div class="row"><label for="newCat">Category</label><select id="newCat" required><option value="" disabled selected>Choose category</option></select></div>
-    <div class="row"><label for="newDate">Date</label><input id="newDate" type="date" required></div>
-    <div class="row"><label for="newTime">Time</label><input id="newTime" type="number" min="1" max="999" step="1" inputmode="numeric" placeholder="10" required><span class="unit">minutes</span></div>
+    <div class="row"><label for="dateBtn">Date</label><button type="button" id="dateBtn" aria-expanded="false" aria-controls="datePick"></button></div>
+    <div id="datePick" hidden>
+      <div class="calhead"><button type="button" id="pickPrev" aria-label="Previous month">&larr;</button><strong id="pickMonth"></strong><button type="button" id="pickNext" aria-label="Next month">&rarr;</button></div>
+      <div class="grid" id="pickGrid"></div>
+      <p id="dateHint" role="status"></p>
+    </div>
+    <div class="row"><label for="newTime">Time</label><input id="newTime" type="number" min="1" max="999" step="1" inputmode="numeric" placeholder="10" class="short" required><span class="unit">min</span><label class="chk" for="newAuto"><input id="newAuto" type="checkbox"><span>Sum of subtasks</span></label></div>
     <div class="row"><label for="newRep">Repeat in</label><input id="newRep" type="number" min="0" max="28" step="1" inputmode="numeric" placeholder="0" required><span class="unit">days</span></div>
     <div class="actions"><button type="button" class="ghost" id="cancelAdd">Cancel</button><button type="submit">Save task</button></div>
   </form>
@@ -423,7 +443,30 @@ function streak(test){
    one-time tasks use "once", so moving their date keeps the progress. */
 var MAXSUBS=50, openSubs={}, hintFor=null;
 function subsOf(h){return Array.isArray(h.subs)?h.subs:[];}
-function subDay(h,k){return h.date&&!h.repeat?"once":k;}
+/* a task with several days keeps them in `dates`; `date` is always the earliest one */
+function datesOf(h){return h.dates||(h.date?[h.date]:[]);}
+function subDay(h,k){return h.date&&!h.repeat&&!h.dates?"once":k;}
+function uniqDates(a){return a.filter(function(d,i){return d&&a.indexOf(d)===i;}).sort();}
+function putDates(h,list){
+  list=uniqDates(list); h.date=list[0]||null;
+  if(list.length>1) h.dates=list; else delete h.dates;
+}
+/* changes days and repeat, and carries over ticks of subtasks that are already done */
+function reschedule(h,list,repeat){
+  var old=datesOf(h), ticks={};
+  if(!h.repeat) old.forEach(function(d){ticks[d]=subsOf(h).filter(function(s){return has(h.id+"/"+s.id,subDay(h,d));});});
+  if(!h.repeat&&old.length) dropSubTicks(h.id);
+  putDates(h,list); h.repeat=repeat;
+  var now=datesOf(h);
+  old.forEach(function(d){
+    var to=now.indexOf(d)>-1?d:old.length===1?now[0]:null;
+    if(to) (ticks[d]||[]).forEach(function(s){var id=h.id+"/"+s.id; done[id]=(done[id]||[]).concat(subDay(h,to));});
+  });
+}
+/* time: typed in, or the sum of the subtasks */
+function sumMin(list){return list.reduce(function(n,s){return n+(s.minutes||0);},0);}
+function minsOf(h){return h.auto?sumMin(subsOf(h))||null:h.minutes;}
+function minsLeft(h,k){return h.auto?sumMin(subsOf(h).filter(function(s){return !has(h.id+"/"+s.id,subDay(h,k));})):h.minutes||0;}
 function subsDone(h,k){return subsOf(h).filter(function(s){return has(h.id+"/"+s.id,subDay(h,k));}).length;}
 function subsLeft(h,k){return subsOf(h).length-subsDone(h,k);}
 function dropSubTicks(id){Object.keys(done).forEach(function(x){if(x.indexOf(id+"/")===0) delete done[x];});}
@@ -448,26 +491,38 @@ function toggle(id,dk){
   if(i===-1){
     var t=HABITS.filter(function(h){return h.id===id;})[0];
     if(t&&t.date&&!t.repeat){
-      FINISHED.push({id:t.id,name:t.name,category:t.category,minutes:t.minutes,date:k});
-      try{localStorage.setItem("routine-finished-v1",JSON.stringify(FINISHED));}catch(e){}HABITS=HABITS.filter(function(h){return h.id!==id;}); delete done[id]; dropSubTicks(id); saveHabits();}
+      FINISHED.push({id:t.id,name:t.name,category:t.category,minutes:minsOf(t),date:k});
+      try{localStorage.setItem("routine-finished-v1",JSON.stringify(FINISHED));}catch(e){}
+      var rest=datesOf(t).filter(function(d){return d!==k;});
+      if(rest.length){ /* other days are still to be done; `dates` stays so ticks stay per day */
+        t.dates=rest; t.date=rest[0]; undoDone(id,k);
+        subsOf(t).forEach(function(s){undoDone(id+"/"+s.id,k);});
+      }else{HABITS=HABITS.filter(function(h){return h.id!==id;}); delete done[id]; dropSubTicks(id);}
+      saveHabits();}
   }
   save(); render();
 }
 var armed=null;
 var FINISHED=[];
 try{var fin=JSON.parse(localStorage.getItem("routine-finished-v1")||"null"); if(Array.isArray(fin)) FINISHED=fin;}catch(e){}
-function addHabit(name,minutes,category,date,repeat){
+function addHabit(name,minutes,category,date,repeat,auto){
   name=name.trim(); if(!name) return;
   var m=parseInt(minutes,10);
-  HABITS.push({id:"h"+Date.now(),name:name,minutes:m>0?m:null,category:category||null,date:date||null,repeat:parseInt(repeat,10)||0}); saveHabits(); render();
+  var h={id:"h"+Date.now(),name:name,minutes:!auto&&m>0?m:null,category:category||null,date:null,repeat:parseInt(repeat,10)||0};
+  if(auto) h.auto=true;
+  putDates(h,[].concat(date||[])); HABITS.push(h); saveHabits(); render(); return h;
 }
-function saveEdit(id,name,minutes,category,date,repeat){
+function saveEdit(id,name,minutes,category,date,repeat,auto){
   name=name.trim(); if(!name) return;
   var m=parseInt(minutes,10);
   HABITS.forEach(function(h){
-    if(h.id===id){h.name=name; h.minutes=m>0?m:null; h.category=category||null; h.date=date||null; h.repeat=parseInt(repeat,10)||0;}
+    if(h.id===id){
+      h.name=name; h.minutes=!auto&&m>0?m:null; h.category=category||null;
+      if(auto) h.auto=true; else delete h.auto;
+      reschedule(h,[].concat(date||[]),parseInt(repeat,10)||0);
+    }
   });
-  saveHabits(); render();
+  save(); saveHabits(); render();
 }
 function removeHabit(id){
   if(armed!==id){armed=id; render(); return;}
@@ -478,26 +533,31 @@ function dayNum(s){var p=s.split("-"); return Math.round(Date.UTC(+p[0],+p[1]-1,
 function fromNum(n){return new Date(n*86400000).toISOString().slice(0,10);}
 function dueOn(h,k){
   if(!h.date) return true;
-  var diff=dayNum(k)-dayNum(h.date); if(diff<0) return false;
-  var n=h.repeat||0; return n===0?diff===0:diff%n===0;
+  return datesOf(h).some(function(d){return dueFrom(d,h.repeat||0,k);});
 }
+function dueFrom(d,n,k){var diff=dayNum(k)-dayNum(d); return diff>=0&&(n===0?diff===0:diff%n===0);}
 function nextDue(h,k){
   if(!h.date) return k;
-  var diff=dayNum(k)-dayNum(h.date); if(diff<=0) return h.date;
-  var n=h.repeat||0; if(n===0) return null;
-  return fromNum(dayNum(h.date)+Math.ceil(diff/n)*n);
+  return datesOf(h).map(function(d){return nextFrom(d,h.repeat||0,k);}).filter(Boolean).sort()[0]||null;
+}
+function nextFrom(d,n,k){
+  var diff=dayNum(k)-dayNum(d); if(diff<=0) return d;
+  return n===0?null:fromNum(dayNum(d)+Math.ceil(diff/n)*n);
 }
 function occ(h,k){return h._d||(dueOn(h,k)?k:(nextDue(h,k)||h.date));}
 function failedFor(k){
   var out=[], kn=dayNum(k);
   HABITS.forEach(function(h){
     if(!h.date) return;
-    var n=h.repeat||0;
-    for(var d=dayNum(h.date); d<kn; d+=(n||1)){
-      var dk=fromNum(d);
-      if(!has(h.id,dk)) out.push(Object.assign({},h,{_d:dk}));
-      if(n===0) break;
-    }
+    var n=h.repeat||0, seen={};
+    datesOf(h).forEach(function(from){
+      for(var d=dayNum(from); d<kn; d+=(n||1)){
+        var dk=fromNum(d);
+        if(!seen[dk]&&!has(h.id,dk)) out.push(Object.assign({},h,{_d:dk}));
+        seen[dk]=true;
+        if(n===0) break;
+      }
+    });
   });
   out.sort(function(a,b){return a._d<b._d?-1:1;});
   return out;
@@ -517,12 +577,17 @@ function subBox(h,k){
   subs.forEach(function(s){
     var li=el("li"), b=el("button","subitem"), on=has(h.id+"/"+s.id,subDay(h,k));
     b.type="button"; b.setAttribute("role","checkbox"); b.setAttribute("aria-checked",on?"true":"false"); b.setAttribute("data-fk",h.id+"/"+s.id+"|"+k);
-    b.appendChild(el("span","stamp")); b.appendChild(el("span","label",s.name));
+    b.appendChild(el("span","stamp")); b.appendChild(el("span","label",s.name)); if(s.minutes) b.appendChild(el("span","mins",fmtMin(s.minutes)));
     b.addEventListener("click",function(){toggleSub(h,s,k);});
     li.appendChild(b); ul.appendChild(li);
   });
   box.appendChild(ul);
   return box;
+}
+function datesLabel(h,k,manage){
+  if(!h.date) return null;
+  if(!manage||!h.dates) return dateLabel(occ(h,k));
+  return h.dates.length>3?dateLabel(occ(h,k))+" + "+(h.dates.length-1)+" more days":h.dates.map(dateLabel).join(", ");
 }
 function fillList(ul,list,manage){
   var k=key(new Date()); ul.innerHTML="";
@@ -531,7 +596,7 @@ function fillList(ul,list,manage){
     if(!manage){b.type="button"; b.setAttribute("role","checkbox"); b.setAttribute("aria-checked",on?"true":"false");}
     var text=el("span","text");
     text.appendChild(el("span","name",h.name));
-    var meta=[h.category,h.date?dateLabel(occ(h,k)):null,h.minutes?h.minutes+" min":null,h.repeat>0?(h.repeat===1?"every day":"every "+h.repeat+" days"):null].filter(Boolean).join(" \u00b7 ");
+    var mins=minsOf(h), meta=[h.category,datesLabel(h,k,manage),mins?fmtMin(mins):h.auto&&manage?"time from subtasks":null,h.repeat>0?(h.repeat===1?"every day":"every "+h.repeat+" days"):null].filter(Boolean).join(" \u00b7 ");
     if(meta) text.appendChild(el("span","meta",meta));
     if(!manage) b.appendChild(el("span","stamp",on?"\u2713":"")); b.appendChild(text);
     if(!manage) b.addEventListener("click",function(){toggle(h.id,occ(h,k));});
@@ -571,8 +636,8 @@ function fmtMin(m){return m<60?m+" min":Math.floor(m/60)+" h"+(m%60?" "+(m%60)+"
 function renderSum(list,k){
   var box=document.getElementById("timeSum"), by={}, total=0, order=CATS.concat(["Other"]);
   list.forEach(function(h){
-    if(has(h.id,k)||!h.minutes) return;
-    var c=h.category||"Other"; by[c]=(by[c]||0)+h.minutes; total+=h.minutes;
+    var m=has(h.id,k)?0:minsLeft(h,k); if(!m) return;
+    var c=h.category||"Other"; by[c]=(by[c]||0)+m; total+=m;
   });
   box.innerHTML="";
   box.hidden=false;
@@ -622,7 +687,7 @@ function renderCal(){
   sel.forEach(function(e){
     var li=el("li","entry "+e.state);
     li.appendChild(el("span","name",e.t.name));
-    li.appendChild(el("span","meta",[words[e.state],e.t.end?e.t.time+"\u2013"+e.t.end:e.t.time,e.t.category,e.t.minutes?e.t.minutes+" min":null].filter(Boolean).join(" \u00b7 ")));
+    li.appendChild(el("span","meta",[words[e.state],e.t.end?e.t.time+"\u2013"+e.t.end:e.t.time,e.t.category,minsOf(e.t)?fmtMin(minsOf(e.t)):null].filter(Boolean).join(" \u00b7 ")));
     if(e.state==="event"){
       var del=el("button","del",evArmed===e.t.id?"Remove?":"Remove");
       del.type="button"; del.setAttribute("aria-label","Remove "+e.t.name);
@@ -730,29 +795,67 @@ document.addEventListener("click",function(e){
 });
 
 /* add task window */
-var overlay=document.getElementById("overlay"), nameIn=document.getElementById("newName"), timeIn=document.getElementById("newTime"), catIn=document.getElementById("newCat"), dateIn=document.getElementById("newDate"), repIn=document.getElementById("newRep"), opener=null;
+var overlay=document.getElementById("overlay"), nameIn=document.getElementById("newName"), timeIn=document.getElementById("newTime"), catIn=document.getElementById("newCat"), autoIn=document.getElementById("newAuto"), dateBtn=document.getElementById("dateBtn"), datePick=document.getElementById("datePick"), repIn=document.getElementById("newRep"), opener=null;
 var editId=null;
+/* choosing days: tap to select or unselect */
+var picked=[], pickMin=null, pickFresh=false, pickMonth=null, autoSum=0;
+function startPick(list,min,fresh){
+  picked=uniqDates(list); pickMin=min; pickFresh=fresh; openPick(false);
+  var p=(picked.filter(function(d){return !min||d>=min;})[0]||key(new Date())).split("-"); pickMonth=new Date(+p[0],+p[1]-1,1);
+  document.getElementById("dateHint").textContent="Tap days to select or unselect them."; paintPick();
+}
+function openPick(on){datePick.hidden=!on; dateBtn.setAttribute("aria-expanded",on?"true":"false");}
+function paintPick(){
+  dateBtn.textContent=!picked.length?"Choose days":picked.length<=3?picked.map(dateLabel).join(", "):picked.length+" days from "+dateLabel(picked[0]);
+  document.getElementById("pickMonth").textContent=pickMonth.toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+  var grid=document.getElementById("pickGrid"), y=pickMonth.getFullYear(), m=pickMonth.getMonth(), tk=key(new Date());
+  grid.innerHTML="";
+  ["Mo","Tu","We","Th","Fr","Sa","Su"].forEach(function(w){grid.appendChild(el("span","wd",w));});
+  for(var i=(pickMonth.getDay()+6)%7;i>0;i--) grid.appendChild(el("span"));
+  for(var d=1;d<=new Date(y,m+1,0).getDate();d++) (function(k,d){
+    var on=picked.indexOf(k)>-1, b=el("button","day"+(k===tk?" today":""),String(d)); b.type="button";
+    b.setAttribute("aria-pressed",on?"true":"false"); b.setAttribute("aria-label",dateLabel(k)); b.setAttribute("data-fk","pick|"+k);
+    b.disabled=!on&&!!pickMin&&k<pickMin;
+    b.addEventListener("click",function(){
+      /* a new task starts on today; the first other day tapped replaces it */
+      if(on) picked=picked.filter(function(x){return x!==k;}); else picked=uniqDates(pickFresh?[k]:picked.concat(k));
+      pickFresh=false; paintPick(); refocus("pick|"+k);
+    });
+    grid.appendChild(b);
+  })(key(new Date(y,m,d)),d);
+}
+function movePick(n){pickMonth=new Date(pickMonth.getFullYear(),pickMonth.getMonth()+n,1); paintPick();}
+dateBtn.addEventListener("click",function(){openPick(datePick.hidden);});
+document.getElementById("pickPrev").addEventListener("click",function(){movePick(-1);});
+document.getElementById("pickNext").addEventListener("click",function(){movePick(1);});
+function paintAuto(){timeIn.disabled=autoIn.checked; timeIn.required=!autoIn.checked; if(autoIn.checked) timeIn.value=""; timeIn.placeholder=autoIn.checked?String(autoSum):"10";}
+autoIn.addEventListener("change",paintAuto);
 function openEdit(h){
   editId=h.id; document.getElementById("mTitle").textContent="Edit task";
   opener=document.activeElement; closeMenu(); overlay.hidden=false;
-  nameIn.value=h.name; catIn.value=h.category||""; timeIn.value=h.minutes||"";
-  var tk=key(new Date()), dv=h.date||tk;
-  if(h.date&&h.date<tk) dv=nextDue(h,tk)||tk;
-  dateIn.min=tk; dateIn.value=dv; repIn.value=h.date?String(h.repeat||0):"1";
+  nameIn.value=h.name; catIn.value=h.category||""; timeIn.value=h.minutes||""; autoIn.checked=!!h.auto; autoSum=sumMin(subsOf(h)); paintAuto();
+  var tk=key(new Date()), ds=datesOf(h), n=h.repeat||0;
+  if(n) ds=ds.map(function(d){return nextFrom(d,n,tk);});
+  else if(!ds.some(function(d){return d>=tk;})) ds=[tk];
+  startPick(ds,tk,false); repIn.value=h.date?String(n):"1";
   nameIn.focus();
 }
-function openAdd(){editId=null; dateIn.removeAttribute("min"); document.getElementById("mTitle").textContent="New task"; opener=document.activeElement; closeMenu(); overlay.hidden=false; nameIn.value=""; timeIn.value=""; catIn.value=""; dateIn.value=key(new Date()); repIn.value="0"; nameIn.focus();}
+function openAdd(){editId=null; autoIn.checked=false; autoSum=0; paintAuto(); document.getElementById("mTitle").textContent="New task"; opener=document.activeElement; closeMenu(); overlay.hidden=false; nameIn.value=""; timeIn.value=""; catIn.value=""; startPick([key(new Date())],null,true); repIn.value="0"; nameIn.focus();}
 function closeAdd(){overlay.hidden=true; if(opener) opener.focus();}
 document.querySelectorAll("[data-add]").forEach(function(b){b.addEventListener("click",openAdd);});
 document.getElementById("cancelAdd").addEventListener("click",closeAdd);
-dateIn.addEventListener("click",function(){try{dateIn.showPicker();}catch(e){}});
 overlay.addEventListener("click",function(e){if(e.target===overlay)closeAdd();});
 document.addEventListener("keydown",function(e){
   if(e.key!=="Escape") return;
   if(!skipOverlay.hidden) closeSkip(); else if(!catOverlay.hidden) closeCat(); else if(!overlay.hidden) closeAdd(); else closeMenu();
 });
 document.getElementById("addForm").addEventListener("submit",function(e){
-  e.preventDefault(); if(editId) saveEdit(editId,nameIn.value,timeIn.value,catIn.value,dateIn.value,repIn.value); else {addHabit(nameIn.value,timeIn.value,catIn.value,dateIn.value,repIn.value); show("taskmanager");} closeAdd();
+  e.preventDefault();
+  if(!picked.length){openPick(true); document.getElementById("dateHint").textContent="Choose at least one day."; datePick.scrollIntoView({block:"nearest"}); return;}
+  var made=null, auto=autoIn.checked;
+  if(editId) saveEdit(editId,nameIn.value,timeIn.value,catIn.value,picked,repIn.value,auto);
+  else{made=addHabit(nameIn.value,timeIn.value,catIn.value,picked,repIn.value,auto); show("taskmanager");}
+  closeAdd(); if(made&&auto) openSubWin(made);
 });
 var skipTask=null, skipOverlay=document.getElementById("skipOverlay");
 function askSkip(h){
@@ -766,7 +869,7 @@ document.getElementById("skipNo").addEventListener("click",closeSkip);
 skipOverlay.addEventListener("click",function(e){if(e.target===skipOverlay)closeSkip();});
 document.getElementById("skipYes").addEventListener("click",function(){
   var h=skipTask; if(!h){closeSkip(); return;}
-  h.date=fromNum(dayNum(key(new Date()))+h.repeat); saveHabits(); closeSkip(); render();
+  var tk=key(new Date()); putDates(h,datesOf(h).map(function(d){return dueFrom(d,h.repeat,tk)?fromNum(dayNum(tk)+h.repeat):d;})); saveHabits(); closeSkip(); render();
 });
 /* subtask window */
 var subOverlay=document.getElementById("subOverlay"), subRows=document.getElementById("subRows"), subAdd=document.getElementById("subAdd"), subFor=null;
@@ -774,13 +877,19 @@ function subCount(){
   var n=subRows.children.length;
   subAdd.disabled=n>=MAXSUBS;
   document.getElementById("subCount").textContent=n>=MAXSUBS?"You have reached the limit of "+MAXSUBS+" subtasks.":n+" of "+MAXSUBS+" subtasks";
+  var sum=Array.prototype.reduce.call(subRows.querySelectorAll(".mins"),function(a,i){return a+rowMin(i);},0);
+  if(sum) document.getElementById("subCount").textContent+=" \u00b7 "+fmtMin(sum)+" in total";
 }
+function rowMin(i){var m=parseInt(i.value,10); return m>0?Math.min(m,999):0;}
 function addSubRow(s){
   if(subRows.children.length>=MAXSUBS) return null;
-  var li=el("li"), inp=el("input"), x=el("button","","\u00d7");
+  var li=el("li"), inp=el("input"), min=el("input","mins"), x=el("button","","\u00d7");
+  min.type="number"; min.min="1"; min.max="999"; min.step="1"; min.inputMode="numeric"; min.placeholder="min"; min.setAttribute("aria-label","Subtask time in minutes");
+  min.addEventListener("input",subCount);
   inp.type="text"; inp.maxLength=60; inp.placeholder="Subtask name"; inp.autocomplete="off"; inp.setAttribute("aria-label","Subtask name");
-  if(s){inp.value=s.name; li.setAttribute("data-id",s.id);}
-  inp.addEventListener("keydown",function(e){
+  if(s){inp.value=s.name; min.value=s.minutes||""; li.setAttribute("data-id",s.id);}
+  li.addEventListener("keydown",function(e){
+    if(e.target===x) return;
     if(e.key!=="Enter"||e.isComposing) return;
     e.preventDefault(); if(!inp.value.trim()) return;
     var next=li.nextElementSibling;
@@ -791,7 +900,7 @@ function addSubRow(s){
     var near=li.nextElementSibling||li.previousElementSibling; li.remove(); subCount();
     (near?near.querySelector("button"):subAdd).focus();
   });
-  li.appendChild(inp); li.appendChild(x); subRows.appendChild(li); subCount();
+  li.appendChild(inp); li.appendChild(min); li.appendChild(x); subRows.appendChild(li); subCount();
   return inp;
 }
 function newSubRow(){var i=addSubRow(null); if(i){i.focus(); i.scrollIntoView({block:"nearest"});}}
@@ -811,7 +920,8 @@ document.getElementById("subForm").addEventListener("submit",function(e){
   if(h){
     var old=subsOf(h);
     h.subs=Array.prototype.map.call(subRows.children,function(li,i){
-      return {id:li.getAttribute("data-id")||"s"+stamp+"-"+i,name:li.querySelector("input").value.trim()};
+      var s={id:li.getAttribute("data-id")||"s"+stamp+"-"+i,name:li.querySelector("input").value.trim()}, m=rowMin(li.querySelector(".mins"));
+      if(m) s.minutes=m; return s;
     }).filter(function(s){return s.name;});
     old.forEach(function(s){if(!h.subs.some(function(n){return n.id===s.id;})) delete done[h.id+"/"+s.id];});
     if(has(h.id,tk)&&subsLeft(h,tk)>0) undoDone(h.id,tk);
@@ -878,8 +988,11 @@ function cleanData(d){
   function list(x){return Array.isArray(x)?x.filter(function(y){return y&&typeof y==="object";}):[];}
   var out={app:"task-manager",v:1};
   out.tasks=list(d.tasks).filter(function(h){return str(h.id)&&str(h.name);}).map(function(h){
-    return {id:h.id,name:h.name,minutes:num(h.minutes)||null,category:str(h.category),date:day(h.date),repeat:num(h.repeat),
-      subs:list(h.subs).filter(function(s){return str(s.id)&&str(s.name);}).slice(0,MAXSUBS).map(function(s){return {id:s.id,name:s.name};})};
+    var ds=uniqDates((Array.isArray(h.dates)?h.dates:[h.date]).map(day)), x={id:h.id,name:h.name,minutes:num(h.minutes)||null,category:str(h.category),date:ds[0]||null,repeat:num(h.repeat),
+      subs:list(h.subs).filter(function(s){return str(s.id)&&str(s.name);}).slice(0,MAXSUBS).map(function(s){var y={id:s.id,name:s.name}; if(num(s.minutes)) y.minutes=num(s.minutes); return y;})};
+    if(Array.isArray(h.dates)&&ds.length) x.dates=ds;
+    if(h.auto===true) x.auto=true;
+    return x;
   });
   out.categories=Array.isArray(d.categories)?d.categories.filter(str):[];
   if(!out.categories.length) out.categories=CATS.slice();
